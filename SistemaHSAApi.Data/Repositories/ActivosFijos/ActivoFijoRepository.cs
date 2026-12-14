@@ -1,5 +1,6 @@
 ﻿
 using Microsoft.EntityFrameworkCore;
+
 using SistemaHSAApi.Data.Data;
 using SistemaHSAApi.Data.Interfaces.ActivosFijos;
 using SistemaHSAApi.Data.Models;
@@ -15,7 +16,10 @@ public class ActivoFijoRepository : IActivoFijoRepository
         _context = context;
     }
 
-    // Obtener todos los activos con sus relaciones
+    // ==========================================
+    // 1. OBTENER TODOS LOS ACTIVOS
+    // ==========================================
+
     public async Task<IReadOnlyList<ActivoFijo>> ObtenerTodosAsync(
         CancellationToken cancellationToken = default)
     {
@@ -30,7 +34,10 @@ public class ActivoFijoRepository : IActivoFijoRepository
             .ToListAsync(cancellationToken);
     }
 
-    // Buscar un activo por codigo institucional
+    // ==========================================
+    // 2. BUSCAR ACTIVO POR CODIGO INSTITUCIONAL
+    // ==========================================
+
     public async Task<ActivoFijo?> ObtenerPorCodigoAsync(
         string codigoInstitucional,
         CancellationToken cancellationToken = default)
@@ -48,7 +55,10 @@ public class ActivoFijoRepository : IActivoFijoRepository
             );
     }
 
-    // Verificar si existe un activo
+    // ==========================================
+    // 3. VERIFICAR SI EXISTE UN ACTIVO
+    // ==========================================
+
     public async Task<bool> ExisteAsync(
         string codigoInstitucional,
         CancellationToken cancellationToken = default)
@@ -60,7 +70,26 @@ public class ActivoFijoRepository : IActivoFijoRepository
             );
     }
 
-    //Registrar un nuevo activo
+    // ==========================================
+    // 4. VERIFICAR ACTIVOS ASOCIADOS A UBICACION
+    // ==========================================
+
+    public async Task<bool> TieneActivosAsociadosAsync(
+        int idUbicacion,
+        CancellationToken cancellationToken = default)
+    {
+        return await _context.ActivoFijos
+            .AsNoTracking()
+            .AnyAsync(
+                a => a.IdUbicacion == idUbicacion,
+                cancellationToken
+            );
+    }
+
+    // ==========================================
+    // 5. REGISTRAR UN NUEVO ACTIVO
+    // ==========================================
+
     public async Task AgregarAsync(
         ActivoFijo activo,
         CancellationToken cancellationToken = default)
@@ -73,7 +102,10 @@ public class ActivoFijoRepository : IActivoFijoRepository
         await _context.SaveChangesAsync(cancellationToken);
     }
 
-    //Actualizar un activo existente
+    // ==========================================
+    // 6. ACTUALIZAR UN ACTIVO EXISTENTE
+    // ==========================================
+
     public async Task ActualizarAsync(
         ActivoFijo activo,
         CancellationToken cancellationToken = default)

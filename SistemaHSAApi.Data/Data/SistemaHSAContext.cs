@@ -231,7 +231,7 @@ public partial class SistemaHSAContext : DbContext
 
             entity.HasIndex(e => e.CodigoInstitucional, "UX_ACTIVO_CUSTODIA_VIGENTE")
                 .IsUnique()
-                .HasFilter("([estadoDetalle]='ENTREGADO' AND [fechaDevolucion] IS NULL)");
+                .HasFilter("([estadoDetalle]='DET_ENTREGADO' AND [fechaDevolucion] IS NULL)");
 
             entity.Property(e => e.IdDetalleAsignacion).HasColumnName("idDetalleAsignacion");
             entity.Property(e => e.CodigoInstitucional)

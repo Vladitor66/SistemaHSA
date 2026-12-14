@@ -22,6 +22,12 @@ public interface IActivoFijoRepository
         CancellationToken cancellationToken = default
     );
 
+    // Comprobar si existen activos asociados a una ubicacion
+    Task<bool> TieneActivosAsociadosAsync(
+        int idUbicacion,
+        CancellationToken cancellationToken = default
+    );
+
     // Registrar un nuevo activo
     Task AgregarAsync(
         ActivoFijo activo,
