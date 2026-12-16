@@ -1,5 +1,9 @@
 ﻿
+using System;
+using System.Collections.Generic;
 using System.Security.Claims;
+using System.Threading;
+using System.Threading.Tasks;
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -33,8 +37,7 @@ public class ActivoFijoController : ControllerBase
             CancellationToken cancellationToken)
     {
         var activos = await _activoFijoService.ObtenerTodosAsync(
-            cancellationToken
-        );
+            cancellationToken);
 
         return Ok(activos);
     }
@@ -50,20 +53,27 @@ public class ActivoFijoController : ControllerBase
             string codigoInstitucional,
             CancellationToken cancellationToken)
     {
-        var activo = await _activoFijoService.ObtenerPorCodigoAsync(
-            codigoInstitucional,
-            cancellationToken
-        );
-
-        if (activo == null)
+        try
         {
-            return NotFound(new
-            {
-                mensaje = $"No existe el activo {codigoInstitucional}."
-            });
-        }
+            var activo =
+                await _activoFijoService.ObtenerPorCodigoAsync(
+                    codigoInstitucional,
+                    cancellationToken);
 
-        return Ok(activo);
+            if (activo == null)
+            {
+                return NotFound(new
+                {
+                    mensaje = $"No existe el activo {codigoInstitucional}."
+                });
+            }
+
+            return Ok(activo);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { mensaje = ex.Message });
+        }
     }
 
     // ==========================================
@@ -71,60 +81,41 @@ public class ActivoFijoController : ControllerBase
     // POST: api/ActivoFijo
     // ==========================================
 
+    [Authorize(Roles = "ADMINISTRADOR")]
     [HttpPost]
     public async Task<ActionResult<ActivoFijoRespuestaDto>>
         CrearAsync(
             [FromBody] CrearActivoFijoDto dto,
             CancellationToken cancellationToken)
     {
+        if (!TryObtenerIdUsuario(out int idUsuario))
+        {
+            return Unauthorized(new
+            {
+                mensaje = "No se pudo identificar al usuario autenticado."
+            });
+        }
+
         try
         {
-            // Obtener usuario autenticado desde JWT
-
-            string? identificadorUsuario =
-                User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-            if (!int.TryParse(
-                identificadorUsuario,
-                out int idUsuario) ||
-                idUsuario <= 0)
-            {
-                return Unauthorized(new
-                {
-                    mensaje = "No se pudo identificar al usuario autenticado."
-                });
-            }
-
-            // Registrar activo con el usuario responsable
-
             var activo = await _activoFijoService.CrearAsync(
                 dto,
                 idUsuario,
-                cancellationToken
-            );
+                cancellationToken);
 
             return StatusCode(201, activo);
         }
         catch (ArgumentException ex)
         {
-            return BadRequest(new
-            {
-                mensaje = ex.Message
-            });
+            return BadRequest(new { mensaje = ex.Message });
         }
         catch (KeyNotFoundException ex)
         {
-            return NotFound(new
-            {
-                mensaje = ex.Message
-            });
+            return NotFound(new { mensaje = ex.Message });
         }
         catch (InvalidOperationException ex)
         {
-            return Conflict(new
-            {
-                mensaje = ex.Message
-            });
+            return Conflict(new { mensaje = ex.Message });
         }
     }
 
@@ -133,6 +124,7 @@ public class ActivoFijoController : ControllerBase
     // PUT: api/ActivoFijo/AF-001
     // ==========================================
 
+    [Authorize(Roles = "ADMINISTRADOR")]
     [HttpPut("{codigoInstitucional}")]
     public async Task<ActionResult<ActivoFijoRespuestaDto>>
         ActualizarAsync(
@@ -140,55 +132,95 @@ public class ActivoFijoController : ControllerBase
             [FromBody] ActualizarActivoFijoDto dto,
             CancellationToken cancellationToken)
     {
+        if (!TryObtenerIdUsuario(out int idUsuario))
+        {
+            return Unauthorized(new
+            {
+                mensaje = "No se pudo identificar al usuario autenticado."
+            });
+        }
+
         try
         {
-            // Obtener usuario autenticado desde JWT
-
-            string? identificadorUsuario =
-                User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-            if (!int.TryParse(
-                identificadorUsuario,
-                out int idUsuario) ||
-                idUsuario <= 0)
-            {
-                return Unauthorized(new
-                {
-                    mensaje = "No se pudo identificar al usuario autenticado."
-                });
-            }
-
-            // Actualizar activo identificando al responsable
-
             var activo = await _activoFijoService.ActualizarAsync(
                 codigoInstitucional,
                 dto,
                 idUsuario,
-                cancellationToken
-            );
+                cancellationToken);
 
             return Ok(activo);
         }
         catch (ArgumentException ex)
         {
-            return BadRequest(new
-            {
-                mensaje = ex.Message
-            });
+            return BadRequest(new { mensaje = ex.Message });
         }
         catch (KeyNotFoundException ex)
         {
-            return NotFound(new
-            {
-                mensaje = ex.Message
-            });
+            return NotFound(new { mensaje = ex.Message });
         }
         catch (InvalidOperationException ex)
         {
-            return Conflict(new
+            return Conflict(new { mensaje = ex.Message });
+        }
+    }
+
+    // ==========================================
+    // 5. DAR DE BAJA UN ACTIVO
+    // POST: api/ActivoFijo/AF-001/baja
+    // ==========================================
+
+    [Authorize(Roles = "ADMINISTRADOR")]
+    [HttpPost("{codigoInstitucional}/baja")]
+    public async Task<ActionResult<ActivoFijoRespuestaDto>>
+        DarDeBajaAsync(
+            string codigoInstitucional,
+            [FromBody] RegistrarBajaActivoDto dto,
+            CancellationToken cancellationToken)
+    {
+        if (!TryObtenerIdUsuario(out int idUsuario))
+        {
+            return Unauthorized(new
             {
-                mensaje = ex.Message
+                mensaje = "No se pudo identificar al usuario autenticado."
             });
         }
+
+        try
+        {
+            var activo = await _activoFijoService.DarDeBajaAsync(
+                codigoInstitucional,
+                dto,
+                idUsuario,
+                cancellationToken);
+
+            return Ok(activo);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { mensaje = ex.Message });
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { mensaje = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { mensaje = ex.Message });
+        }
+    }
+
+    // ==========================================
+    // 6. OBTENER USUARIO AUTENTICADO
+    // ==========================================
+
+    private bool TryObtenerIdUsuario(out int idUsuario)
+    {
+        string? identificador =
+            User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        return int.TryParse(
+            identificador,
+            out idUsuario
+        ) && idUsuario > 0;
     }
 }

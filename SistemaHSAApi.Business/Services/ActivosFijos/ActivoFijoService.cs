@@ -20,6 +20,7 @@ public class ActivoFijoService : IActivoFijoService
     private readonly IActivoFijoRepository _activoFijoRepository;
     private readonly IParametroRepository _parametroRepository;
     private readonly IUbicacionRepository _ubicacionRepository;
+    private readonly IDetalleAsignacionActivoRepository _detalleAsignacionRepository;
     private readonly IHistorialActivoRepository _historialActivoRepository;
     private readonly IAuditoriaModificacionRepository _auditoriaRepository;
     private readonly IUnitOfWork _unitOfWork;
@@ -28,6 +29,7 @@ public class ActivoFijoService : IActivoFijoService
         IActivoFijoRepository activoFijoRepository,
         IParametroRepository parametroRepository,
         IUbicacionRepository ubicacionRepository,
+        IDetalleAsignacionActivoRepository detalleAsignacionRepository,
         IHistorialActivoRepository historialActivoRepository,
         IAuditoriaModificacionRepository auditoriaRepository,
         IUnitOfWork unitOfWork)
@@ -35,6 +37,7 @@ public class ActivoFijoService : IActivoFijoService
         _activoFijoRepository = activoFijoRepository;
         _parametroRepository = parametroRepository;
         _ubicacionRepository = ubicacionRepository;
+        _detalleAsignacionRepository = detalleAsignacionRepository;
         _historialActivoRepository = historialActivoRepository;
         _auditoriaRepository = auditoriaRepository;
         _unitOfWork = unitOfWork;
@@ -498,8 +501,263 @@ public class ActivoFijoService : IActivoFijoService
         );
     }
 
+
     // ==========================================
-    // 5. COMPARAR VALORES PARA AUDITORIA
+    // 5. DAR DE BAJA UN ACTIVO
+    // ==========================================
+
+    public async Task<ActivoFijoRespuestaDto> DarDeBajaAsync(
+        string codigoInstitucional,
+        RegistrarBajaActivoDto dto,
+        int idUsuario,
+        CancellationToken cancellationToken = default)
+    {
+        if (dto == null)
+        {
+            throw new ArgumentNullException(nameof(dto));
+        }
+
+        if (string.IsNullOrWhiteSpace(codigoInstitucional))
+        {
+            throw new ArgumentException(
+                "El codigo institucional es obligatorio.");
+        }
+
+        if (idUsuario <= 0)
+        {
+            throw new ArgumentException(
+                "El usuario que registra la baja no es valido.");
+        }
+
+        string codigo = codigoInstitucional.Trim();
+        string motivo = dto.Motivo?.Trim() ?? string.Empty;
+
+        if (string.IsNullOrWhiteSpace(motivo))
+        {
+            throw new ArgumentException(
+                "El motivo de la baja es obligatorio.");
+        }
+
+        // La descripcion del historial admite hasta 500 caracteres.
+        // Se reserva espacio para el texto "Baja del activo: ".
+        if (motivo.Length > 450)
+        {
+            throw new ArgumentException(
+                "El motivo de la baja no puede superar los 450 caracteres.");
+        }
+
+        string? observaciones = string.IsNullOrWhiteSpace(dto.Observaciones)
+            ? null
+            : dto.Observaciones.Trim();
+
+        if (observaciones?.Length > 500)
+        {
+            throw new ArgumentException(
+                "Las observaciones no pueden superar los 500 caracteres.");
+        }
+
+        return await _unitOfWork.ExecuteInTransactionAsync(
+            async ct =>
+            {
+                // 1. Recuperar el activo.
+
+                var activoExistente =
+                    await _activoFijoRepository.ObtenerPorCodigoAsync(
+                        codigo,
+                        ct);
+
+                if (activoExistente == null)
+                {
+                    throw new KeyNotFoundException(
+                        $"No existe el activo con codigo {codigo}.");
+                }
+
+                // 2. Impedir la baja si el activo sigue bajo custodia.
+
+                bool tieneCustodiaVigente =
+                    await _detalleAsignacionRepository.TieneCustodiaVigenteAsync(
+                        codigo,
+                        ct);
+
+                if (tieneCustodiaVigente)
+                {
+                    throw new InvalidOperationException(
+                        "No se puede dar de baja el activo porque continua entregado a un trabajador. "
+                        + "Primero debe registrarse su devolucion.");
+                }
+
+                string estadoActual =
+                    activoExistente.IdEstadoNavigation?.Codigo ?? string.Empty;
+
+                if (estadoActual == "EST_BAJA")
+                {
+                    throw new InvalidOperationException(
+                        "El activo ya se encuentra dado de baja.");
+                }
+
+                if (estadoActual == "EST_ASIGNADO")
+                {
+                    throw new InvalidOperationException(
+                        "El activo figura como asignado. Verifique su devolucion antes de registrar la baja.");
+                }
+
+                if (estadoActual == "EST_MANTENIMIENTO")
+                {
+                    throw new InvalidOperationException(
+                        "No se puede dar de baja un activo mientras se encuentra en mantenimiento.");
+                }
+
+                if (estadoActual != "EST_DISPONIBLE")
+                {
+                    throw new InvalidOperationException(
+                        "Solo se pueden dar de baja activos que se encuentren disponibles.");
+                }
+
+                // 3. Recuperar y validar los parametros de baja.
+
+                var estadoBaja =
+                    await _parametroRepository.ObtenerPorCodigoAsync(
+                        "EST_BAJA",
+                        ct);
+
+                if (estadoBaja == null ||
+                    !estadoBaja.Activo ||
+                    estadoBaja.IdParametroPadre != 3)
+                {
+                    throw new InvalidOperationException(
+                        "No se encontro un parametro EST_BAJA valido y activo.");
+                }
+
+                var movimientoBaja =
+                    await _parametroRepository.ObtenerPorCodigoAsync(
+                        "MOV_BAJA",
+                        ct);
+
+                if (movimientoBaja == null ||
+                    !movimientoBaja.Activo ||
+                    movimientoBaja.IdParametroPadre != 5)
+                {
+                    throw new InvalidOperationException(
+                        "No se encontro un parametro MOV_BAJA valido y activo.");
+                }
+
+                // 4. Preparar los datos de auditoria del activo.
+
+                int estadoAnterior = activoExistente.IdEstado;
+                DateTime fechaBaja = DateTime.UtcNow;
+
+                var valoresAnterioresActivo =
+                    new Dictionary<string, object?>
+                    {
+                        ["idEstado"] = estadoAnterior
+                    };
+
+                var valoresNuevosActivo =
+                    new Dictionary<string, object?>
+                    {
+                        ["idEstado"] = estadoBaja.IdParametro
+                    };
+
+                // 5. Actualizar el estado del activo.
+
+                activoExistente.IdEstado = estadoBaja.IdParametro;
+                activoExistente.FechaModificacion = fechaBaja;
+                activoExistente.IdUsuarioModificacion = idUsuario;
+
+                await _activoFijoRepository.ActualizarAsync(
+                    activoExistente,
+                    ct);
+
+                // 6. Registrar el movimiento de baja en el historial.
+
+                var historial = new HistorialActivo
+                {
+                    CodigoInstitucional = codigo,
+                    IdUsuario = idUsuario,
+                    IdTipoMovimiento = movimientoBaja.IdParametro,
+                    IdEstado = estadoBaja.IdParametro,
+                    IdUbicacion = activoExistente.IdUbicacion,
+                    FechaMovimiento = fechaBaja,
+                    Descripcion = $"Baja del activo: {motivo}",
+                    Observaciones = observaciones
+                };
+
+                await _historialActivoRepository.AgregarAsync(
+                    historial,
+                    ct);
+
+                // 7. Registrar auditoria del cambio de estado del activo.
+
+                var auditoriaActivo = new AuditoriaModificacion
+                {
+                    IdUsuario = idUsuario,
+                    NombreTabla = "ACTIVO_FIJO",
+                    IdentificadorRegistro = codigo,
+                    TipoOperacion = "UPDATE",
+                    FechaModificacion = fechaBaja,
+                    ValoresAnteriores =
+                        JsonSerializer.Serialize(valoresAnterioresActivo),
+                    ValoresNuevos =
+                        JsonSerializer.Serialize(valoresNuevosActivo)
+                };
+
+                await _auditoriaRepository.AgregarAsync(
+                    auditoriaActivo,
+                    ct);
+
+                // 8. Registrar auditoria de la insercion en el historial.
+
+                var valoresNuevosHistorial =
+                    new Dictionary<string, object?>
+                    {
+                        ["idHistorial"] = historial.IdHistorial,
+                        ["codigoInstitucional"] = historial.CodigoInstitucional,
+                        ["idUsuario"] = historial.IdUsuario,
+                        ["idTipoMovimiento"] = historial.IdTipoMovimiento,
+                        ["idEstado"] = historial.IdEstado,
+                        ["idUbicacion"] = historial.IdUbicacion,
+                        ["fechaMovimiento"] = historial.FechaMovimiento,
+                        ["descripcion"] = historial.Descripcion,
+                        ["observaciones"] = historial.Observaciones
+                    };
+
+                var auditoriaHistorial = new AuditoriaModificacion
+                {
+                    IdUsuario = idUsuario,
+                    NombreTabla = "HISTORIAL_ACTIVO",
+                    IdentificadorRegistro =
+                        historial.IdHistorial.ToString(),
+                    TipoOperacion = "INSERT",
+                    FechaModificacion = fechaBaja,
+                    ValoresAnteriores = null,
+                    ValoresNuevos =
+                        JsonSerializer.Serialize(valoresNuevosHistorial)
+                };
+
+                await _auditoriaRepository.AgregarAsync(
+                    auditoriaHistorial,
+                    ct);
+
+                // 9. Recuperar el activo actualizado.
+
+                var activoActualizado =
+                    await _activoFijoRepository.ObtenerPorCodigoAsync(
+                        codigo,
+                        ct);
+
+                if (activoActualizado == null)
+                {
+                    throw new InvalidOperationException(
+                        "No se pudo recuperar el activo despues de registrar la baja.");
+                }
+
+                return MapearRespuesta(activoActualizado);
+            },
+            cancellationToken);
+    }
+
+    // ==========================================
+    // 6. COMPARAR VALORES PARA AUDITORIA
     // ==========================================
 
     private static void RegistrarCambio<T>(
@@ -522,7 +780,7 @@ public class ActivoFijoService : IActivoFijoService
     }
 
     // ==========================================
-    // 6. VALIDAR REFERENCIAS DEL ACTIVO
+    // 7. VALIDAR REFERENCIAS DEL ACTIVO
     // ==========================================
 
     private async Task ValidarReferenciasAsync(
@@ -577,7 +835,7 @@ public class ActivoFijoService : IActivoFijoService
     }
 
     // ==========================================
-    // 7. VALIDAR PARAMETRO ACTIVO
+    // 8. VALIDAR PARAMETRO ACTIVO
     // ==========================================
 
     private async Task ValidarParametroActivoAsync(
@@ -599,7 +857,7 @@ public class ActivoFijoService : IActivoFijoService
     }
 
     // ==========================================
-    // 8. MAPEAR ENTIDAD A DTO
+    // 9. MAPEAR ENTIDAD A DTO
     // ==========================================
 
     private static ActivoFijoRespuestaDto MapearRespuesta(

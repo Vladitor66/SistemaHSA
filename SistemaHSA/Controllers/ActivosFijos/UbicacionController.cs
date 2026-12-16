@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 using SistemaHSAApi.Business.DTOs.ActivosFijos;
@@ -13,6 +14,7 @@ namespace SistemaHSA.Controllers.ActivosFijos;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class UbicacionController : ControllerBase
 {
     private readonly IUbicacionService _ubicacionService;
@@ -162,6 +164,7 @@ public class UbicacionController : ControllerBase
     // POST: api/Ubicacion
     // ==========================================
 
+    [Authorize(Roles = "ADMINISTRADOR")]
     [HttpPost]
     public async Task<ActionResult<UbicacionRespuestaDto>>
         CrearAsync(
@@ -205,6 +208,7 @@ public class UbicacionController : ControllerBase
     // PUT: api/Ubicacion/5
     // ==========================================
 
+    [Authorize(Roles = "ADMINISTRADOR")]
     [HttpPut("{idUbicacion:int}")]
     public async Task<ActionResult<UbicacionRespuestaDto>>
         ActualizarAsync(
@@ -250,6 +254,7 @@ public class UbicacionController : ControllerBase
     // PATCH: api/Ubicacion/5/estado?activo=false
     // ==========================================
 
+    [Authorize(Roles = "ADMINISTRADOR")]
     [HttpPatch("{idUbicacion:int}/estado")]
     public async Task<IActionResult> CambiarEstadoAsync(
         int idUbicacion,
