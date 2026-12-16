@@ -1,5 +1,4 @@
-﻿
-using SistemaHSAApi.Business.DTOs.ActivosFijos;
+﻿using SistemaHSAApi.Business.DTOs.ActivosFijos;
 
 namespace SistemaHSAApi.Business.Interfaces.ActivosFijos;
 
@@ -27,6 +26,14 @@ public interface IActivoFijoService
     Task<ActivoFijoRespuestaDto> ActualizarAsync(
         string codigoInstitucional,
         ActualizarActivoFijoDto dto,
+        int idUsuario,
+        CancellationToken cancellationToken = default
+    );
+
+    // Dar de baja un activo y registrar el movimiento en el historial
+    Task<ActivoFijoRespuestaDto> DarDeBajaAsync(
+        string codigoInstitucional,
+        RegistrarBajaActivoDto dto,
         int idUsuario,
         CancellationToken cancellationToken = default
     );

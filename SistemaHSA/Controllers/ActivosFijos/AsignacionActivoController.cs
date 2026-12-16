@@ -146,6 +146,7 @@ public class AsignacionActivoController : ControllerBase
     // POST: api/AsignacionActivo
     // ==========================================
 
+    [Authorize(Roles = "ADMINISTRADOR")]
     [HttpPost]
     public async Task<ActionResult<AsignacionActivoRespuestaDto>>
         CrearAsync(
@@ -170,8 +171,6 @@ public class AsignacionActivoController : ControllerBase
                     idUsuario.Value,
                     cancellationToken
                 );
-
-            // Respuesta con ruta explicita por identificador
 
             return CreatedAtRoute(
                 "ObtenerAsignacionPorId",
@@ -201,6 +200,7 @@ public class AsignacionActivoController : ControllerBase
     // PUT: api/AsignacionActivo/5
     // ==========================================
 
+    [Authorize(Roles = "ADMINISTRADOR")]
     [HttpPut("{idAsignacion:int}")]
     public async Task<ActionResult<AsignacionActivoRespuestaDto>>
         ActualizarAsync(
@@ -249,6 +249,7 @@ public class AsignacionActivoController : ControllerBase
     // PATCH: api/AsignacionActivo/5/estado
     // ==========================================
 
+    [Authorize(Roles = "ADMINISTRADOR")]
     [HttpPatch("{idAsignacion:int}/estado")]
     public async Task<IActionResult> CambiarEstadoAsync(
         int idAsignacion,
@@ -295,6 +296,7 @@ public class AsignacionActivoController : ControllerBase
     // POST: api/AsignacionActivo/detalles/5/devolucion
     // ==========================================
 
+    [Authorize(Roles = "ADMINISTRADOR")]
     [HttpPost("detalles/{idDetalleAsignacion:int}/devolucion")]
     public async Task<ActionResult<DetalleAsignacionActivoRespuestaDto>>
         RegistrarDevolucionAsync(

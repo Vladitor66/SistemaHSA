@@ -1,4 +1,10 @@
 ﻿
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 using SistemaHSAApi.Business.DTOs.ActivosFijos;
@@ -8,6 +14,7 @@ namespace SistemaHSA.Controllers.ActivosFijos;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class ParametroController : ControllerBase
 {
     private readonly IParametroService _parametroService;
@@ -129,6 +136,7 @@ public class ParametroController : ControllerBase
     // POST: api/Parametro
     // ==========================================
 
+    [Authorize(Roles = "ADMINISTRADOR")]
     [HttpPost]
     public async Task<ActionResult<ParametroRespuestaDto>>
         CrearAsync(
@@ -171,6 +179,7 @@ public class ParametroController : ControllerBase
     // PUT: api/Parametro/5
     // ==========================================
 
+    [Authorize(Roles = "ADMINISTRADOR")]
     [HttpPut("{idParametro:int}")]
     public async Task<ActionResult<ParametroRespuestaDto>>
         ActualizarAsync(
@@ -215,6 +224,7 @@ public class ParametroController : ControllerBase
     // PATCH: api/Parametro/5/estado?activo=false
     // ==========================================
 
+    [Authorize(Roles = "ADMINISTRADOR")]
     [HttpPatch("{idParametro:int}/estado")]
     public async Task<IActionResult> CambiarEstadoAsync(
         int idParametro,

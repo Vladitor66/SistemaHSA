@@ -627,6 +627,13 @@ public class AsignacionActivoService : IAsignacionActivoService
         int idUsuarioModificacion,
         CancellationToken cancellationToken = default)
     {
+        if (idAsignacion <= 0)
+        {
+            throw new ArgumentException(
+                "El identificador de la asignacion no es valido."
+            );
+        }
+
         if (dto == null)
         {
             throw new ArgumentNullException(nameof(dto));
@@ -642,6 +649,8 @@ public class AsignacionActivoService : IAsignacionActivoService
         return await _unitOfWork.ExecuteInTransactionAsync(
             async ct =>
             {
+                // 1. Recuperar asignacion
+
                 var asignacion =
                     await _asignacionRepository.ObtenerPorIdAsync(
                         idAsignacion,
@@ -654,6 +663,83 @@ public class AsignacionActivoService : IAsignacionActivoService
                         $"No existe la asignacion con ID {idAsignacion}."
                     );
                 }
+
+                // 2. Obtener grupo y estados de asignacion
+
+                var grupoEstadoAsignacion =
+                    await ObtenerGrupoParametroAsync(
+                        "ESTADO_ASIGNACION",
+                        ct
+                    );
+
+                var estadoBorrador =
+                    await ObtenerParametroHijoAsync(
+                        "ASG_BORRADOR",
+                        grupoEstadoAsignacion,
+                        ct
+                    );
+
+                var estadoEntregada =
+                    await ObtenerParametroHijoAsync(
+                        "ASG_ENTREGADA",
+                        grupoEstadoAsignacion,
+                        ct
+                    );
+
+                var estadoParcial =
+                    await ObtenerParametroHijoAsync(
+                        "ASG_PARCIAL",
+                        grupoEstadoAsignacion,
+                        ct
+                    );
+
+                // 3. Permitir cambios documentales solamente en
+                // borrador, entregada o parcialmente devuelta
+
+                bool permiteModificar =
+                    string.Equals(
+                        asignacion.EstadoAsignacion,
+                        estadoBorrador.Codigo,
+                        StringComparison.OrdinalIgnoreCase
+                    )
+                    ||
+                    string.Equals(
+                        asignacion.EstadoAsignacion,
+                        estadoEntregada.Codigo,
+                        StringComparison.OrdinalIgnoreCase
+                    )
+                    ||
+                    string.Equals(
+                        asignacion.EstadoAsignacion,
+                        estadoParcial.Codigo,
+                        StringComparison.OrdinalIgnoreCase
+                    );
+
+                if (!permiteModificar)
+                {
+                    throw new InvalidOperationException(
+                        "No se pueden modificar los datos de una asignacion finalizada o anulada."
+                    );
+                }
+
+                // 4. Normalizar los datos documentales
+
+                string? numeroActa =
+                    string.IsNullOrWhiteSpace(dto.NumeroActa)
+                        ? null
+                        : dto.NumeroActa.Trim();
+
+                string? archivoActaPdf =
+                    string.IsNullOrWhiteSpace(dto.ArchivoActaPdf)
+                        ? null
+                        : dto.ArchivoActaPdf.Trim();
+
+                string? observaciones =
+                    string.IsNullOrWhiteSpace(dto.Observaciones)
+                        ? null
+                        : dto.Observaciones.Trim();
+
+                // 5. Comparar valores anteriores y nuevos
 
                 var anteriores = new Dictionary<string, object?>();
 
@@ -670,7 +756,7 @@ public class AsignacionActivoService : IAsignacionActivoService
                 RegistrarCambio(
                     "numeroActa",
                     asignacion.NumeroActa,
-                    dto.NumeroActa,
+                    numeroActa,
                     anteriores,
                     nuevos
                 );
@@ -678,7 +764,7 @@ public class AsignacionActivoService : IAsignacionActivoService
                 RegistrarCambio(
                     "archivoActaPdf",
                     asignacion.ArchivoActaPdf,
-                    dto.ArchivoActaPdf,
+                    archivoActaPdf,
                     anteriores,
                     nuevos
                 );
@@ -686,33 +772,38 @@ public class AsignacionActivoService : IAsignacionActivoService
                 RegistrarCambio(
                     "observaciones",
                     asignacion.Observaciones,
-                    dto.Observaciones,
+                    observaciones,
                     anteriores,
                     nuevos
                 );
+
+                // 6. Si no hay cambios, no actualizar ni auditar
 
                 if (anteriores.Count == 0)
                 {
                     return MapearRespuesta(asignacion);
                 }
 
+                // 7. Aplicar solamente cambios documentales
+
                 asignacion.FechaActa = dto.FechaActa;
-
-                asignacion.NumeroActa = dto.NumeroActa;
-
-                asignacion.ArchivoActaPdf = dto.ArchivoActaPdf;
-
-                asignacion.Observaciones = dto.Observaciones;
+                asignacion.NumeroActa = numeroActa;
+                asignacion.ArchivoActaPdf = archivoActaPdf;
+                asignacion.Observaciones = observaciones;
 
                 asignacion.IdUsuarioModificacion =
                     idUsuarioModificacion;
 
                 asignacion.FechaModificacion = DateTime.UtcNow;
 
+                // 8. Guardar cambios
+
                 await _asignacionRepository.ActualizarAsync(
                     asignacion,
                     ct
                 );
+
+                // 9. Registrar auditoria documental
 
                 await RegistrarAuditoriaAsync(
                     idUsuarioModificacion,
@@ -723,6 +814,8 @@ public class AsignacionActivoService : IAsignacionActivoService
                     nuevos,
                     ct
                 );
+
+                // 10. Recuperar asignacion actualizada
 
                 var actualizada =
                     await _asignacionRepository.ObtenerPorIdAsync(

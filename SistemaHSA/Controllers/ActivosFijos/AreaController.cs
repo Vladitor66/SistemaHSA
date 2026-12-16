@@ -1,4 +1,10 @@
 ﻿
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 using SistemaHSAApi.Business.DTOs.ActivosFijos;
@@ -8,6 +14,7 @@ namespace SistemaHSA.Controllers.ActivosFijos;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class AreaController : ControllerBase
 {
     private readonly IAreaService _areaService;
@@ -115,6 +122,7 @@ public class AreaController : ControllerBase
     // POST: api/Area
     // ==========================================
 
+    [Authorize(Roles = "ADMINISTRADOR")]
     [HttpPost]
     public async Task<ActionResult<AreaRespuestaDto>>
         CrearAsync(
@@ -157,6 +165,7 @@ public class AreaController : ControllerBase
     // PUT: api/Area/5
     // ==========================================
 
+    [Authorize(Roles = "ADMINISTRADOR")]
     [HttpPut("{idArea:int}")]
     public async Task<ActionResult<AreaRespuestaDto>>
         ActualizarAsync(
@@ -201,6 +210,7 @@ public class AreaController : ControllerBase
     // PATCH: api/Area/5/estado?activo=false
     // ==========================================
 
+    [Authorize(Roles = "ADMINISTRADOR")]
     [HttpPatch("{idArea:int}/estado")]
     public async Task<IActionResult> CambiarEstadoAsync(
         int idArea,

@@ -1,5 +1,4 @@
-﻿
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using SistemaHSAApi.Data.Data;
 using SistemaHSAApi.Data.Interfaces.ActivosFijos;
 using SistemaHSAApi.Data.Models;
@@ -136,7 +135,8 @@ public class AsignacionActivoRepository : IAsignacionActivoRepository
         asignacionExistente.ArchivoActaPdf = asignacion.ArchivoActaPdf;
         asignacionExistente.EstadoAsignacion = asignacion.EstadoAsignacion;
         asignacionExistente.Observaciones = asignacion.Observaciones;
-        asignacionExistente.FechaModificacion = DateTime.Now;
+        asignacionExistente.FechaModificacion =
+            asignacion.FechaModificacion ?? DateTime.UtcNow;
         asignacionExistente.IdUsuarioModificacion =
             asignacion.IdUsuarioModificacion;
 
