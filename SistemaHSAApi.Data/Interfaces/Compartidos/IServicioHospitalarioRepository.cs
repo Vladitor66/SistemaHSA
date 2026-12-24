@@ -1,17 +1,15 @@
 ﻿
-using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
 using SistemaHSAApi.Data.Models;
 
 namespace SistemaHSAApi.Data.Interfaces.Compartidos;
 
 public interface IServicioHospitalarioRepository
 {
-    // Obtener todos los servicios hospitalarios
-    Task<IReadOnlyList<ServicioHospitalario>> ObtenerTodosAsync(
-        CancellationToken cancellationToken = default
-    );
+    // Obtener todos los servicios
+    Task<IReadOnlyList<ServicioHospitalario>>
+        ObtenerTodosAsync(
+            CancellationToken cancellationToken = default
+        );
 
     // Buscar servicio por identificador
     Task<ServicioHospitalario?> ObtenerPorIdAsync(
@@ -19,7 +17,7 @@ public interface IServicioHospitalarioRepository
         CancellationToken cancellationToken = default
     );
 
-    // Verificar si un servicio existe y esta activo
+    // Comprobar si existe y está activo
     Task<bool> ExisteActivoAsync(
         int idServicio,
         CancellationToken cancellationToken = default
@@ -32,13 +30,13 @@ public interface IServicioHospitalarioRepository
         CancellationToken cancellationToken = default
     );
 
-    // Registrar un nuevo servicio
+    // Registrar un servicio
     Task AgregarAsync(
         ServicioHospitalario servicio,
         CancellationToken cancellationToken = default
     );
 
-    // Actualizar un servicio existente
+    // Actualizar un servicio
     Task ActualizarAsync(
         ServicioHospitalario servicio,
         CancellationToken cancellationToken = default

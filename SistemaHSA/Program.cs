@@ -1,4 +1,3 @@
-
 using System;
 using System.Security.Claims;
 using System.Text;
@@ -63,6 +62,7 @@ if (string.IsNullOrWhiteSpace(jwtIssuer) ||
 }
 
 // Registrar configuracion JWT
+
 builder.Services.Configure<JwtSettings>(
     builder.Configuration.GetSection("Jwt")
 );
@@ -160,6 +160,20 @@ builder.Services
 builder.Services.AddAuthorization();
 
 // ==========================================
+// 4.1. CONFIGURACION CORS - FRONTEND REACT
+// ==========================================
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("FrontendDevelopment", policy =>
+    {
+        policy.WithOrigins("http://localhost:5173")
+              .AllowAnyHeader()
+              .AllowAnyMethod();
+    });
+});
+
+// ==========================================
 // 5. UNIT OF WORK
 // ==========================================
 
@@ -223,7 +237,7 @@ builder.Services.AddScoped<
     UsuarioRepository
 >();
 
-// NUEVO: REPOSITORIO DE PERSONAL
+// REPOSITORIO DE PERSONAL
 
 builder.Services.AddScoped<
     IPersonalRepository,
@@ -269,15 +283,24 @@ builder.Services.AddScoped<
 // ==========================================
 
 // PasswordHasher para proteger contrasenas
+
 builder.Services.AddScoped<
     IPasswordHasher<Usuario>,
     PasswordHasher<Usuario>
 >();
 
 // Servicio de autenticacion
+
 builder.Services.AddScoped<
     IAuthService,
     AuthService
+>();
+
+// Servicio de consulta de personal
+
+builder.Services.AddScoped<
+    IPersonalService,
+    PersonalService
 >();
 
 // ==========================================
@@ -313,9 +336,27 @@ if (app.Environment.IsDevelopment())
 // 12. MIDDLEWARE
 // ==========================================
 
+// Redireccionar solicitudes a HTTPS
+
 app.UseHttpsRedirection();
 
+// Configurar enrutamiento
+
+app.UseRouting();
+
+// Permitir comunicacion con React
+// Unicamente durante el desarrollo
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseCors("FrontendDevelopment");
+}
+
+// Autenticacion JWT
+
 app.UseAuthentication();
+
+// Autorizacion por roles y permisos
 
 app.UseAuthorization();
 
