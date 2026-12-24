@@ -361,3 +361,16 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# ==========================================
+# SISTEMAHSA - FRONTEND
+# ==========================================
+
+**/node_modules/
+**/dist/
+**/.env
+**/.env.*
+!**/.env.example
+
+# Archivos locales y secretos
+*.local
+secrets.json
