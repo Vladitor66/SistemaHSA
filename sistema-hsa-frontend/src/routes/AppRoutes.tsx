@@ -77,6 +77,9 @@ import RegistrarPersonalPage from
 import EditarPersonalPage from
   '../modules/recursos-humanos/EditarPersonalPage';
 
+import UsuariosPage from
+  '../modules/recursos-humanos/UsuariosPage';
+
 // ==========================================
 // LABORATORIO
 // ==========================================
@@ -256,7 +259,7 @@ export default function AppRoutes() {
           />
 
           {/* ================================== */}
-          {/* INVENTARIO DE ACTIVOS FIJOS */}
+          {/* ACTIVOS FIJOS */}
           {/* ================================== */}
 
           <Route
@@ -264,21 +267,15 @@ export default function AppRoutes() {
             element={<ActivosFijosPage />}
           />
 
-          {/* REGISTRAR ACTIVO */}
-
           <Route
             path="/activos-fijos/registro/nuevo"
             element={<RegistrarActivoPage />}
           />
 
-          {/* EDITAR ACTIVO */}
-
           <Route
             path="/activos-fijos/:codigoInstitucional/editar"
             element={<EditarActivoPage />}
           />
-
-          {/* TRASLADAR ACTIVO */}
 
           <Route
             path="/activos-fijos/:codigoInstitucional/traslado"
@@ -300,15 +297,13 @@ export default function AppRoutes() {
           />
 
           {/* ================================== */}
-          {/* CONSULTA DE ASIGNACIONES */}
+          {/* ASIGNACIONES */}
           {/* ================================== */}
 
           <Route
             path="/activos-fijos/asignaciones"
             element={<AsignacionesActivoPage />}
           />
-
-          {/* DETALLE DE ASIGNACION */}
 
           <Route
             path="/activos-fijos/asignaciones/:idAsignacion"
@@ -323,14 +318,10 @@ export default function AppRoutes() {
             element={<RutaAdministradorAsignaciones />}
           >
 
-            {/* REGISTRAR ASIGNACION */}
-
             <Route
               path="/activos-fijos/asignaciones/nueva"
               element={<RegistrarAsignacionActivoPage />}
             />
-
-            {/* REGISTRAR DEVOLUCION */}
 
             <Route
               path="/activos-fijos/asignaciones/:idAsignacion/detalles/:idDetalleAsignacion/devolucion"
@@ -340,7 +331,7 @@ export default function AppRoutes() {
           </Route>
 
           {/* ================================== */}
-          {/* DAR DE BAJA ACTIVOS */}
+          {/* DAR DE BAJA */}
           {/* ================================== */}
 
           <Route
@@ -367,14 +358,14 @@ export default function AppRoutes() {
           {/* RECURSOS HUMANOS */}
           {/* ================================== */}
 
-          {/* LISTADO PRINCIPAL */}
-
           <Route
             path="/recursos-humanos"
             element={<RecursosHumanosPage />}
           />
 
-          {/* OPERACIONES ADMINISTRATIVAS */}
+          {/* ================================== */}
+          {/* OPERACIONES ADMINISTRATIVAS DE RRHH */}
+          {/* ================================== */}
 
           <Route
             element={<RutaAdministradorPersonal />}
@@ -392,6 +383,13 @@ export default function AppRoutes() {
             <Route
               path="/recursos-humanos/personal/:idPersonal/editar"
               element={<EditarPersonalPage />}
+            />
+
+            {/* ADMINISTRACION DE USUARIOS */}
+
+            <Route
+              path="/recursos-humanos/usuarios"
+              element={<UsuariosPage />}
             />
 
           </Route>

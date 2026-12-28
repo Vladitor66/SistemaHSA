@@ -1,3 +1,4 @@
+
 using System;
 using System.Security.Claims;
 using System.Text;
@@ -57,11 +58,9 @@ if (string.IsNullOrWhiteSpace(jwtIssuer) ||
     string.IsNullOrWhiteSpace(jwtAudience))
 {
     throw new InvalidOperationException(
-        "La configuracion JWT de Issuer y Audience es obligatoria."
+        "La configuración JWT de Issuer y Audience es obligatoria."
     );
 }
-
-// Registrar configuracion JWT
 
 builder.Services.Configure<JwtSettings>(
     builder.Configuration.GetSection("Jwt")
@@ -82,7 +81,7 @@ builder.Services.AddSwaggerGen(options =>
         new OpenApiSecurityScheme
         {
             Description =
-                "Ingrese el token JWT obtenido al iniciar sesion.",
+                "Ingrese el token JWT obtenido al iniciar sesión.",
             Name = "Authorization",
             In = ParameterLocation.Header,
             Type = SecuritySchemeType.Http,
@@ -155,12 +154,156 @@ builder.Services
 
                 ClockSkew = TimeSpan.FromMinutes(1)
             };
+
+        // ======================================
+        // VALIDACION DE CUENTA EN CADA SOLICITUD
+        // ======================================
+
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var principal = context.Principal;
+
+                if (principal == null)
+                {
+                    context.Fail(
+                        "No se pudo identificar al usuario."
+                    );
+
+                    return;
+                }
+
+                // Obtener identificadores del token.
+
+                string? idUsuarioTexto =
+                    principal.FindFirst("idUsuario")?.Value;
+
+                string? idPersonalTexto =
+                    principal.FindFirst("idPersonal")?.Value;
+
+                string? nombreToken =
+                    principal.FindFirst(ClaimTypes.Name)?.Value;
+
+                string? rolToken =
+                    principal.FindFirst(ClaimTypes.Role)?.Value;
+
+                // Validar estructura de claims.
+
+                if (!int.TryParse(
+                    idUsuarioTexto,
+                    out int idUsuario) ||
+                    !int.TryParse(
+                    idPersonalTexto,
+                    out int idPersonal) ||
+                    string.IsNullOrWhiteSpace(nombreToken) ||
+                    string.IsNullOrWhiteSpace(rolToken))
+                {
+                    context.Fail(
+                        "El token no contiene los datos requeridos."
+                    );
+
+                    return;
+                }
+
+                // Obtener contexto de base de datos.
+
+                var dbContext = context.HttpContext
+                    .RequestServices
+                    .GetRequiredService<SistemaHSAContext>();
+
+                try
+                {
+                    // Consultar cuenta y trabajador actuales.
+
+                    var usuario = await dbContext.Usuarios
+                        .AsNoTracking()
+                        .Include(u => u.IdPersonalNavigation)
+                        .FirstOrDefaultAsync(
+                            u => u.IdUsuario == idUsuario,
+                            context.HttpContext.RequestAborted
+                        );
+
+                    // La cuenta debe existir y estar activa.
+
+                    if (usuario == null || !usuario.Activo)
+                    {
+                        context.Fail(
+                            "La cuenta está desactivada o no existe."
+                        );
+
+                        return;
+                    }
+
+                    // Comprobar vinculación con Personal.
+
+                    var personal = usuario.IdPersonalNavigation;
+
+                    if (personal == null ||
+                        personal.IdPersonal != idPersonal ||
+                        !string.Equals(
+                            personal.Estado,
+                            "ACTIVO",
+                            StringComparison.OrdinalIgnoreCase))
+                    {
+                        context.Fail(
+                            "El trabajador no está habilitado para ingresar."
+                        );
+
+                        return;
+                    }
+
+                    // Comprobar nombre de usuario.
+
+                    if (!string.Equals(
+                        usuario.NombreUsuario,
+                        nombreToken,
+                        StringComparison.Ordinal))
+                    {
+                        context.Fail(
+                            "La identidad del usuario no coincide."
+                        );
+
+                        return;
+                    }
+
+                    // Comprobar que el rol del token siga vigente.
+
+                    if (!string.Equals(
+                        usuario.Rol,
+                        rolToken,
+                        StringComparison.OrdinalIgnoreCase))
+                    {
+                        context.Fail(
+                            "Los permisos del usuario han cambiado."
+                        );
+
+                        return;
+                    }
+                }
+                catch (OperationCanceledException)
+                    when (context.HttpContext.RequestAborted
+                        .IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception)
+                {
+                    // Si no se puede comprobar la cuenta,
+                    // se deniega el acceso por seguridad.
+
+                    context.Fail(
+                        "No fue posible validar la sesión."
+                    );
+                }
+            }
+        };
     });
 
 builder.Services.AddAuthorization();
 
 // ==========================================
-// 4.1. CONFIGURACION CORS - FRONTEND REACT
+// 4.1. CORS - FRONTEND REACT
 // ==========================================
 
 builder.Services.AddCors(options =>
@@ -237,8 +380,6 @@ builder.Services.AddScoped<
     UsuarioRepository
 >();
 
-// REPOSITORIO DE PERSONAL
-
 builder.Services.AddScoped<
     IPersonalRepository,
     PersonalRepository
@@ -282,25 +423,24 @@ builder.Services.AddScoped<
 // 9. SERVICIOS COMPARTIDOS
 // ==========================================
 
-// PasswordHasher para proteger contrasenas
-
 builder.Services.AddScoped<
     IPasswordHasher<Usuario>,
     PasswordHasher<Usuario>
 >();
-
-// Servicio de autenticacion
 
 builder.Services.AddScoped<
     IAuthService,
     AuthService
 >();
 
-// Servicio de consulta de personal
-
 builder.Services.AddScoped<
     IPersonalService,
     PersonalService
+>();
+
+builder.Services.AddScoped<
+    IUsuarioAdminService,
+    UsuarioAdminService
 >();
 
 // ==========================================
@@ -323,7 +463,7 @@ if (app.Environment.IsDevelopment() &&
 }
 
 // ==========================================
-// 11. CONFIGURACION DE SWAGGER
+// 11. SWAGGER
 // ==========================================
 
 if (app.Environment.IsDevelopment())
@@ -336,32 +476,21 @@ if (app.Environment.IsDevelopment())
 // 12. MIDDLEWARE
 // ==========================================
 
-// Redireccionar solicitudes a HTTPS
-
 app.UseHttpsRedirection();
 
-// Configurar enrutamiento
-
 app.UseRouting();
-
-// Permitir comunicacion con React
-// Unicamente durante el desarrollo
 
 if (app.Environment.IsDevelopment())
 {
     app.UseCors("FrontendDevelopment");
 }
 
-// Autenticacion JWT
-
 app.UseAuthentication();
-
-// Autorizacion por roles y permisos
 
 app.UseAuthorization();
 
 // ==========================================
-// 13. MAPEAR CONTROLADORES
+// 13. CONTROLADORES
 // ==========================================
 
 app.MapControllers();

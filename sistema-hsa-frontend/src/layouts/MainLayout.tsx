@@ -1,33 +1,45 @@
-import { NavLink, Outlet } from 'react-router';
-import { useAuth } from '../hooks/useAuth';
 
-const opcionesMenu = [
-  {
-    nombre: 'Inicio',
-    ruta: '/inicio',
-  },
-  {
-    nombre: 'Activos Fijos',
-    ruta: '/activos-fijos',
-  },
-  {
-    nombre: 'Recursos Humanos',
-    ruta: '/recursos-humanos',
-  },
-  {
-    nombre: 'Laboratorio',
-    ruta: '/laboratorio',
-  },
-];
+import { NavLink, Outlet } from 'react-router';
+
+import { useAuth } from '../hooks/useAuth';
 
 export default function MainLayout() {
 
   const { sesion, cerrarSesion } = useAuth();
 
+  const opcionesMenu = [
+    {
+      nombre: 'Inicio',
+      ruta: '/inicio',
+    },
+    {
+      nombre: 'Activos Fijos',
+      ruta: '/activos-fijos',
+    },
+    {
+      nombre: 'Recursos Humanos',
+      ruta: '/recursos-humanos',
+    },
+    ...(sesion?.rol === 'ADMINISTRADOR'
+      ? [
+          {
+            nombre: 'Administración de usuarios',
+            ruta: '/recursos-humanos/usuarios',
+          },
+        ]
+      : []),
+    {
+      nombre: 'Laboratorio',
+      ruta: '/laboratorio',
+    },
+  ];
+
   return (
     <div className="min-h-screen bg-slate-100 md:flex">
 
+      {/* ====================================== */}
       {/* MENU LATERAL */}
+      {/* ====================================== */}
 
       <aside className="flex w-full flex-col bg-[#123052] text-white md:min-h-screen md:w-64 md:shrink-0">
 
@@ -57,6 +69,7 @@ export default function MainLayout() {
             <NavLink
               key={opcion.ruta}
               to={opcion.ruta}
+              end={opcion.ruta === '/recursos-humanos'}
               className={({ isActive }) =>
                 `block rounded-lg px-4 py-3 text-sm font-medium transition-colors ${
                   isActive
@@ -74,11 +87,38 @@ export default function MainLayout() {
 
         </nav>
 
-        {/* CIERRE DE SESION */}
+        {/* INFORMACION DE SESION */}
 
         <div className="border-t border-white/15 p-4">
 
+          <div className="mb-4 flex items-center gap-3">
+
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-100 font-bold text-blue-900">
+
+              {sesion?.nombreUsuario
+                ?.charAt(0)
+                .toUpperCase() ?? 'U'}
+
+            </div>
+
+            <div className="min-w-0">
+
+              <p className="truncate text-sm font-semibold">
+                {sesion?.nombreUsuario}
+              </p>
+
+              <p className="text-xs text-slate-300">
+                {sesion?.rol}
+              </p>
+
+            </div>
+
+          </div>
+
+          {/* CERRAR SESION */}
+
           <button
+            type="button"
             onClick={cerrarSesion}
             className="w-full rounded-lg bg-red-600 px-4 py-3 text-sm font-medium text-white hover:bg-red-700"
           >
@@ -89,7 +129,9 @@ export default function MainLayout() {
 
       </aside>
 
+      {/* ====================================== */}
       {/* CONTENIDO PRINCIPAL */}
+      {/* ====================================== */}
 
       <div className="min-w-0 flex-1">
 
@@ -116,8 +158,8 @@ export default function MainLayout() {
             <div className="flex h-11 w-11 items-center justify-center rounded-full bg-blue-100 font-bold text-blue-900">
 
               {sesion?.nombreUsuario
-                .charAt(0)
-                .toUpperCase()}
+                ?.charAt(0)
+                .toUpperCase() ?? 'U'}
 
             </div>
 
