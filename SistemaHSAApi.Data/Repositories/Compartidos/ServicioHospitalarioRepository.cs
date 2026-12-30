@@ -1,10 +1,4 @@
 ﻿
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
-
 using Microsoft.EntityFrameworkCore;
 
 using SistemaHSAApi.Data.Data;
@@ -24,7 +18,10 @@ public class ServicioHospitalarioRepository
         _context = context;
     }
 
-    // Obtener todos los servicios hospitalarios
+    // ==========================================
+    // 1. OBTENER TODOS LOS SERVICIOS
+    // ==========================================
+
     public async Task<IReadOnlyList<ServicioHospitalario>>
         ObtenerTodosAsync(
             CancellationToken cancellationToken = default)
@@ -35,7 +32,10 @@ public class ServicioHospitalarioRepository
             .ToListAsync(cancellationToken);
     }
 
-    // Buscar servicio por identificador
+    // ==========================================
+    // 2. BUSCAR SERVICIO POR ID
+    // ==========================================
+
     public async Task<ServicioHospitalario?> ObtenerPorIdAsync(
         int idServicio,
         CancellationToken cancellationToken = default)
@@ -48,7 +48,10 @@ public class ServicioHospitalarioRepository
             );
     }
 
-    // Comprobar si un servicio existe y esta activo
+    // ==========================================
+    // 3. VERIFICAR SERVICIO ACTIVO
+    // ==========================================
+
     public async Task<bool> ExisteActivoAsync(
         int idServicio,
         CancellationToken cancellationToken = default)
@@ -61,7 +64,10 @@ public class ServicioHospitalarioRepository
             );
     }
 
-    // Verificar si el nombre ya existe
+    // ==========================================
+    // 4. VERIFICAR NOMBRE EXISTENTE
+    // ==========================================
+
     public async Task<bool> ExisteNombreAsync(
         string nombreServicio,
         int? idServicioExcluir = null,
@@ -81,7 +87,10 @@ public class ServicioHospitalarioRepository
         return await consulta.AnyAsync(cancellationToken);
     }
 
-    // Registrar un nuevo servicio
+    // ==========================================
+    // 5. REGISTRAR SERVICIO
+    // ==========================================
+
     public async Task AgregarAsync(
         ServicioHospitalario servicio,
         CancellationToken cancellationToken = default)
@@ -94,7 +103,10 @@ public class ServicioHospitalarioRepository
         await _context.SaveChangesAsync(cancellationToken);
     }
 
-    // Actualizar un servicio existente
+    // ==========================================
+    // 6. ACTUALIZAR SERVICIO
+    // ==========================================
+
     public async Task ActualizarAsync(
         ServicioHospitalario servicio,
         CancellationToken cancellationToken = default)
@@ -118,7 +130,10 @@ public class ServicioHospitalarioRepository
         await _context.SaveChangesAsync(cancellationToken);
     }
 
-    // Activar o desactivar un servicio
+    // ==========================================
+    // 7. CAMBIAR ESTADO DEL SERVICIO
+    // ==========================================
+
     public async Task CambiarEstadoAsync(
         int idServicio,
         bool activo,

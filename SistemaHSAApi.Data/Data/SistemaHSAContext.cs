@@ -463,39 +463,56 @@ public partial class SistemaHSAContext : DbContext
                 .HasConstraintName("FK_UBICACION_USUARIO");
         });
 
+
         modelBuilder.Entity<Usuario>(entity =>
         {
             entity.HasKey(e => e.IdUsuario);
 
             entity.ToTable("USUARIO");
 
-            entity.HasIndex(e => e.NombreUsuario, "UQ_USUARIO_NOMBRE").IsUnique();
+            entity.HasIndex(
+                e => e.NombreUsuario,
+                "UQ_USUARIO_NOMBRE"
+            ).IsUnique();
 
-            entity.HasIndex(e => e.IdPersonal, "UQ_USUARIO_PERSONAL").IsUnique();
+            entity.HasIndex(
+                e => e.IdPersonal,
+                "UQ_USUARIO_PERSONAL"
+            ).IsUnique();
 
-            entity.Property(e => e.IdUsuario).HasColumnName("idUsuario");
+            entity.Property(e => e.IdUsuario)
+                .HasColumnName("idUsuario");
+
+            entity.Property(e => e.IdPersonal)
+                .HasColumnName("idPersonal");
+
+            entity.Property(e => e.NombreUsuario)
+                .HasMaxLength(100)
+                .HasColumnName("nombreUsuario");
+
+            entity.Property(e => e.ClaveHash)
+                .HasMaxLength(510)
+                .HasColumnName("claveHash");
+
+            entity.Property(e => e.Rol)
+                .HasMaxLength(100)
+                .HasColumnName("rol");
+
             entity.Property(e => e.Activo)
                 .HasDefaultValue(true)
                 .HasColumnName("activo");
-            entity.Property(e => e.ClaveHash)
-                .HasMaxLength(255)
-                .HasColumnName("claveHash");
+
             entity.Property(e => e.FechaCreacion)
                 .HasDefaultValueSql("(sysdatetime())")
                 .HasColumnName("fechaCreacion");
-            entity.Property(e => e.IdPersonal).HasColumnName("idPersonal");
-            entity.Property(e => e.NombreUsuario)
-                .HasMaxLength(50)
-                .HasColumnName("nombreUsuario");
-            entity.Property(e => e.Rol)
-                .HasMaxLength(50)
-                .HasColumnName("rol");
 
-            entity.HasOne(d => d.IdPersonalNavigation).WithOne(p => p.Usuario)
+            entity.HasOne(d => d.IdPersonalNavigation)
+                .WithOne(p => p.Usuario)
                 .HasForeignKey<Usuario>(d => d.IdPersonal)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_USUARIO_PERSONAL");
         });
+
 
         OnModelCreatingPartial(modelBuilder);
     }

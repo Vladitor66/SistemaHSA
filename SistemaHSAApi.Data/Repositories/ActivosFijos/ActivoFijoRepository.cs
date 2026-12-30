@@ -35,7 +35,7 @@ public class ActivoFijoRepository : IActivoFijoRepository
     }
 
     // ==========================================
-    // 2. BUSCAR ACTIVO POR CODIGO INSTITUCIONAL
+    // 2. BUSCAR POR CODIGO INSTITUCIONAL
     // ==========================================
 
     public async Task<ActivoFijo?> ObtenerPorCodigoAsync(
@@ -56,7 +56,28 @@ public class ActivoFijoRepository : IActivoFijoRepository
     }
 
     // ==========================================
-    // 3. VERIFICAR SI EXISTE UN ACTIVO
+    // 3. BUSCAR POR TOKEN QR
+    // ==========================================
+
+    public async Task<ActivoFijo?> ObtenerPorTokenQrAsync(
+        string tokenQr,
+        CancellationToken cancellationToken = default)
+    {
+        return await _context.ActivoFijos
+            .AsNoTracking()
+            .Include(a => a.IdCategoriaNavigation)
+            .Include(a => a.IdTipoMobiliarioNavigation)
+            .Include(a => a.IdEstadoNavigation)
+            .Include(a => a.IdUbicacionNavigation)
+            .Include(a => a.IdFuenteFinanciamientoNavigation)
+            .FirstOrDefaultAsync(
+                a => a.TokenQr == tokenQr,
+                cancellationToken
+            );
+    }
+
+    // ==========================================
+    // 4. VERIFICAR SI EXISTE UN ACTIVO
     // ==========================================
 
     public async Task<bool> ExisteAsync(
@@ -71,7 +92,7 @@ public class ActivoFijoRepository : IActivoFijoRepository
     }
 
     // ==========================================
-    // 4. VERIFICAR ACTIVOS ASOCIADOS A UBICACION
+    // 5. VERIFICAR ACTIVOS ASOCIADOS A UBICACION
     // ==========================================
 
     public async Task<bool> TieneActivosAsociadosAsync(
@@ -87,7 +108,7 @@ public class ActivoFijoRepository : IActivoFijoRepository
     }
 
     // ==========================================
-    // 5. REGISTRAR UN NUEVO ACTIVO
+    // 6. REGISTRAR NUEVO ACTIVO
     // ==========================================
 
     public async Task AgregarAsync(
@@ -103,7 +124,7 @@ public class ActivoFijoRepository : IActivoFijoRepository
     }
 
     // ==========================================
-    // 6. ACTUALIZAR UN ACTIVO EXISTENTE
+    // 7. ACTUALIZAR ACTIVO
     // ==========================================
 
     public async Task ActualizarAsync(
