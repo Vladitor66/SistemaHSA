@@ -26,6 +26,9 @@ import ActivosFijosPage from
 import DetalleActivoPage from
   '../modules/activos-fijos/DetalleActivoPage';
 
+import EscanerQrPage from
+  '../modules/activos-fijos/EscanerQrPage';
+
 import RegistrarActivoPage from
   '../modules/activos-fijos/RegistrarActivoPage';
 
@@ -116,6 +119,7 @@ function RutaAdministradorAsignaciones() {
 
   if (sesion.rol !== 'ADMINISTRADOR') {
     return (
+
       <div className="space-y-4">
 
         <div
@@ -136,6 +140,7 @@ function RutaAdministradorAsignaciones() {
         </Link>
 
       </div>
+
     );
   }
 
@@ -156,6 +161,7 @@ function RutaAdministradorBajas() {
 
   if (sesion.rol !== 'ADMINISTRADOR') {
     return (
+
       <div className="mx-auto max-w-2xl space-y-4">
 
         <div
@@ -176,6 +182,7 @@ function RutaAdministradorBajas() {
         </Link>
 
       </div>
+
     );
   }
 
@@ -196,6 +203,7 @@ function RutaAdministradorPersonal() {
 
   if (sesion.rol !== 'ADMINISTRADOR') {
     return (
+
       <div className="mx-auto max-w-2xl space-y-4">
 
         <div
@@ -216,6 +224,7 @@ function RutaAdministradorPersonal() {
         </Link>
 
       </div>
+
     );
   }
 
@@ -259,7 +268,7 @@ export default function AppRoutes() {
           />
 
           {/* ================================== */}
-          {/* ACTIVOS FIJOS */}
+          {/* INVENTARIO DE ACTIVOS FIJOS */}
           {/* ================================== */}
 
           <Route
@@ -267,15 +276,37 @@ export default function AppRoutes() {
             element={<ActivosFijosPage />}
           />
 
+          {/* ================================== */}
+          {/* ESCANER QR DE ACTIVOS */}
+          {/* DISPONIBLE PARA TODOS LOS ROLES */}
+          {/* ================================== */}
+
+          <Route
+            path="/activos-fijos/escaner-qr"
+            element={<EscanerQrPage />}
+          />
+
+          {/* ================================== */}
+          {/* REGISTRAR ACTIVO */}
+          {/* ================================== */}
+
           <Route
             path="/activos-fijos/registro/nuevo"
             element={<RegistrarActivoPage />}
           />
 
+          {/* ================================== */}
+          {/* EDITAR ACTIVO */}
+          {/* ================================== */}
+
           <Route
             path="/activos-fijos/:codigoInstitucional/editar"
             element={<EditarActivoPage />}
           />
+
+          {/* ================================== */}
+          {/* TRASLADAR ACTIVO */}
+          {/* ================================== */}
 
           <Route
             path="/activos-fijos/:codigoInstitucional/traslado"
@@ -347,6 +378,8 @@ export default function AppRoutes() {
 
           {/* ================================== */}
           {/* DETALLE DEL ACTIVO */}
+          {/* IMPORTANTE: DESPUES DE LAS RUTAS
+              ESPECIFICAS DE ACTIVOS */}
           {/* ================================== */}
 
           <Route

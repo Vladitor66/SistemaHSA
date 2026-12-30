@@ -13,6 +13,9 @@ import type { ActivoFijoDetalle } from
 import HistorialActivo from
   './components/HistorialActivo';
 
+import ActivoQr from
+  './components/ActivoQr';
+
 // ==========================================
 // RESULTADO DE LA CONSULTA
 // ==========================================
@@ -212,21 +215,18 @@ export default function DetalleActivoPage() {
 
       <Link
         to="/activos-fijos"
-        className="inline-block text-sm font-medium
-                   text-slate-600 hover:text-slate-900"
+        className="inline-block text-sm font-medium text-slate-600 hover:text-slate-900"
       >
         ← Volver al inventario
       </Link>
 
       {/* ENCABEZADO */}
 
-      <div className="flex flex-wrap items-center
-                      justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
 
         <div>
 
-          <h1 className="text-2xl font-semibold text-slate-800
-                         sm:text-3xl">
+          <h1 className="text-2xl font-semibold text-slate-800 sm:text-3xl">
             Detalle del activo
           </h1>
 
@@ -242,25 +242,18 @@ export default function DetalleActivoPage() {
 
           <div className="flex flex-wrap gap-2">
 
-            {/* EDITAR */}
-
             {esAdministrador && (
 
               <Link
                 to={`/activos-fijos/${encodeURIComponent(
                   activo.codigoInstitucional
                 )}/editar`}
-                className="rounded-md border border-slate-300
-                           bg-white px-4 py-2.5 text-sm
-                           font-medium text-slate-700
-                           hover:bg-slate-50"
+                className="rounded-md border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
               >
                 Editar
               </Link>
 
             )}
-
-            {/* TRASLADAR */}
 
             {puedeTrasladar && esAdministrador && (
 
@@ -268,17 +261,12 @@ export default function DetalleActivoPage() {
                 to={`/activos-fijos/${encodeURIComponent(
                   activo.codigoInstitucional
                 )}/traslado`}
-                className="rounded-md border border-slate-300
-                           bg-white px-4 py-2.5 text-sm
-                           font-medium text-slate-700
-                           hover:bg-slate-50"
+                className="rounded-md border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
               >
                 Trasladar
               </Link>
 
             )}
-
-            {/* INICIAR MANTENIMIENTO */}
 
             {puedeIniciarMantenimiento && esAdministrador && (
 
@@ -286,17 +274,12 @@ export default function DetalleActivoPage() {
                 to={`/activos-fijos/${encodeURIComponent(
                   activo.codigoInstitucional
                 )}/mantenimiento/iniciar`}
-                className="rounded-md border border-slate-300
-                           bg-white px-4 py-2.5 text-sm
-                           font-medium text-slate-700
-                           hover:bg-slate-50"
+                className="rounded-md border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
               >
                 Iniciar mantenimiento
               </Link>
 
             )}
-
-            {/* FINALIZAR MANTENIMIENTO */}
 
             {puedeFinalizarMantenimiento && esAdministrador && (
 
@@ -304,17 +287,12 @@ export default function DetalleActivoPage() {
                 to={`/activos-fijos/${encodeURIComponent(
                   activo.codigoInstitucional
                 )}/mantenimiento/finalizar`}
-                className="rounded-md border border-slate-300
-                           bg-white px-4 py-2.5 text-sm
-                           font-medium text-slate-700
-                           hover:bg-slate-50"
+                className="rounded-md border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
               >
                 Finalizar mantenimiento
               </Link>
 
             )}
-
-            {/* DAR DE BAJA */}
 
             {puedeDarDeBaja && (
 
@@ -322,10 +300,7 @@ export default function DetalleActivoPage() {
                 to={`/activos-fijos/${encodeURIComponent(
                   activo.codigoInstitucional
                 )}/baja`}
-                className="rounded-md border border-red-300
-                           bg-white px-4 py-2.5 text-sm
-                           font-medium text-red-700
-                           hover:bg-red-50"
+                className="rounded-md border border-red-300 bg-white px-4 py-2.5 text-sm font-medium text-red-700 hover:bg-red-50"
               >
                 Dar de baja
               </Link>
@@ -342,8 +317,7 @@ export default function DetalleActivoPage() {
 
       {cargando && (
 
-        <div className="rounded-lg border border-slate-200
-                        bg-white p-8 text-center">
+        <div className="rounded-lg border border-slate-200 bg-white p-8 text-center">
 
           <p className="text-sm text-slate-500">
             Cargando información del activo...
@@ -359,8 +333,7 @@ export default function DetalleActivoPage() {
 
         <div
           role="alert"
-          className="rounded-lg border border-red-200
-                     bg-red-50 p-4 text-sm text-red-700"
+          className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
         >
           {error}
         </div>
@@ -375,28 +348,23 @@ export default function DetalleActivoPage() {
 
           {/* INFORMACION GENERAL */}
 
-          <section className="rounded-lg border border-slate-200
-                              bg-white p-5">
+          <section className="rounded-lg border border-slate-200 bg-white p-5">
 
-            <div className="mb-5 flex flex-wrap items-center
-                            justify-between gap-3">
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
 
               <h2 className="text-lg font-semibold text-slate-800">
                 Información general
               </h2>
 
               <span
-                className={`rounded-full px-3 py-1.5
-                            text-xs font-medium
-                            ${colorEstado(activo.estado)}`}
+                className={`rounded-full px-3 py-1.5 text-xs font-medium ${colorEstado(activo.estado)}`}
               >
                 {activo.estado}
               </span>
 
             </div>
 
-            <div className="grid grid-cols-1 gap-5
-                            sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
 
               <Campo
                 etiqueta="Código institucional"
@@ -435,9 +403,7 @@ export default function DetalleActivoPage() {
 
               <Campo
                 etiqueta="Fecha de adquisición"
-                valor={formatearFecha(
-                  activo.fechaAdquisicion
-                )}
+                valor={formatearFecha(activo.fechaAdquisicion)}
               />
 
               <Campo
@@ -458,10 +424,15 @@ export default function DetalleActivoPage() {
 
           </section>
 
+          {/* IDENTIFICACION QR */}
+
+          <ActivoQr
+            activo={activo}
+          />
+
           {/* UBICACION */}
 
-          <section className="rounded-lg border border-slate-200
-                              bg-white p-5">
+          <section className="rounded-lg border border-slate-200 bg-white p-5">
 
             <h2 className="mb-5 text-lg font-semibold text-slate-800">
               Ubicación institucional
@@ -485,18 +456,15 @@ export default function DetalleActivoPage() {
 
           {/* OBSERVACIONES */}
 
-          <section className="rounded-lg border border-slate-200
-                              bg-white p-5">
+          <section className="rounded-lg border border-slate-200 bg-white p-5">
 
             <h2 className="mb-3 text-lg font-semibold text-slate-800">
               Observaciones
             </h2>
 
             <p className="whitespace-pre-wrap text-sm text-slate-700">
-
               {activo.observaciones ||
                 'No se registraron observaciones.'}
-
             </p>
 
           </section>
@@ -507,9 +475,7 @@ export default function DetalleActivoPage() {
 
             <HistorialActivo
               key={activo.codigoInstitucional}
-              codigoInstitucional={
-                activo.codigoInstitucional
-              }
+              codigoInstitucional={activo.codigoInstitucional}
               token={token}
             />
 

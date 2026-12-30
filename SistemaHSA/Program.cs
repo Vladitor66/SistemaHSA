@@ -27,6 +27,8 @@ using SistemaHSAApi.Data.Data;
 
 // Data - Models
 using SistemaHSAApi.Data.Models;
+using SistemaHSAApi.Business.Interfaces.ActivosFijos.QR;
+using SistemaHSAApi.Business.Services.ActivosFijos.QR;
 
 // Data - Interfaces
 using SistemaHSAApi.Data.Interfaces.ActivosFijos;
@@ -384,7 +386,10 @@ builder.Services.AddScoped<
     IPersonalRepository,
     PersonalRepository
 >();
-
+builder.Services.AddScoped<
+    IActivoFijoQrService,
+    ActivoFijoQrService
+>();
 // ==========================================
 // 8. SERVICIOS - ACTIVOS FIJOS
 // ==========================================
